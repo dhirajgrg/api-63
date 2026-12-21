@@ -1,7 +1,10 @@
 import { Router } from "express";
 import AuthController from "./authController";
 import bodyValidator from "../../middlewares/bodyValidationMiddleware";
-import createUserSchema from "./authSchema";
+import createUserSchema, {
+  forgetPasswordSchema,
+  resetPasswordSchema,
+} from "./authSchema";
 import authMiddleware from "../../middlewares/authMiddleware";
 import uploader from "../../middlewares/uploadMiddleware";
 
@@ -15,11 +18,16 @@ authRouter.post(
   authController.register,
 );
 authRouter.post("/login", authController.login);
+authRouter.post("/refresh-session", authController.refreshSession);
 authRouter.post("/logout", authController.logout);
-authRouter.post("/forget-password", authController.forgetPassword);
+authRouter.post(
+  "/forget-password",
+  bodyValidator(forgetPasswordSchema),
+  authController.forgetPassword,
+);
 authRouter.post(
   "/reset-password",
-  authMiddleware(["admin"]),
+  bodyValidator(resetPasswordSchema),
   authController.resetPassword,
 );
 authRouter.get("/me", authMiddleware(["admin"]), authController.me);

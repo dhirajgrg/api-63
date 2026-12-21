@@ -1,15 +1,11 @@
-import dotenv from "dotenv";
-dotenv.config();
-
 import http from "http";
 import app from "./app";
+import { appConfig } from "./config/appConfig";
 
 const httpServer = http.createServer(app);
 
-const PORT = 8000;
-
-httpServer.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+httpServer.listen(appConfig.port, () => {
+  console.log(`Server is running on port ${appConfig.port}`);
   console.log(`press Ctrl + c to disconnect server ...`);
 });
 

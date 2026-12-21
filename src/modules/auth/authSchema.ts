@@ -30,4 +30,28 @@ const authSchema = z
     path: ["confirmPassword"],
   });
 
+const newPasswordRule = z
+  .string()
+  .regex(
+    /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).*$/,
+    "Password must contain at least one uppercase letter, one number, and one symbol",
+  )
+  .min(8, "Password must be at least 8 characters long")
+  .max(15, "Password must be no more than 15 characters long");
+
+export const forgetPasswordSchema = z.object({
+  email: z.email("Invalid email address"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1, "token must be provided"),
+    newPassword: newPasswordRule,
+    confirmPassword: z.string().min(1, "confirm password must be provided"),
+  })
+  .refine((val) => val.newPassword === val.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
 export default authSchema;
