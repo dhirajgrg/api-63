@@ -1,12 +1,13 @@
 import { Router } from "express";
 import UserController from "./userController";
+import authMiddleware from "../../middlewares/authMiddleware";
 
 const userRouter = Router();
 const userController = new UserController();
 
-userRouter.get("/", userController.getAllUsers);
-userRouter.get("/:id", userController.getUser);
-userRouter.put("/:id", userController.updateUser);
-userRouter.delete("/:id", userController.deleteUser);
+userRouter.get("/",authMiddleware(['admin']), userController.getAllUsers);
+userRouter.get("/:id",authMiddleware(['admin']), userController.getUser);
+userRouter.put("/:id",authMiddleware(['admin', 'user']), userController.updateUser);
+userRouter.delete("/:id",authMiddleware(['admin']), userController.deleteUser);
 
 export default userRouter;

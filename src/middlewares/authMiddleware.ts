@@ -5,13 +5,16 @@ import { CustomError } from "./globalErrorHandleMiddleware";
 
 const authMiddleware = (allowedRoles?: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
+    // The header wins; browsers without one fall back to the cookie
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : (req.cookies?.sessionToken as string | undefined);
+
+    if (!token) {
       next(new CustomError("Unauthorized", 401));
       return;
     }
-
-    const token = authHeader.split(" ")[1];
 
     try {
       const decoded = verifySessionToken(token) as JwtPayload;

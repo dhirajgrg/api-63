@@ -22,9 +22,12 @@ const userSchema = new mongoose.Schema(
     refreshTokenHash: { type: String, select: false },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
+    status: { type: String, enum: ["active", "inactive"], default: "active" },
   },
   {
     timestamps: true,
+    autoIndex: true,
+    autoCreate: true
   },
 );
 
@@ -34,8 +37,6 @@ userSchema.pre("save", async function () {
     this.password = await bcrypt.hash(this.password, salt);
   }
 });
-
-
 
 const User = mongoose.model("User", userSchema);
 export default User;

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import AuthController from "./authController";
 import bodyValidator from "../../middlewares/bodyValidationMiddleware";
-import createUserSchema, {
+import {registerSchema, 
+  loginSchema,
   forgetPasswordSchema,
   resetPasswordSchema,
 } from "./authSchema";
@@ -14,10 +15,10 @@ const authController = new AuthController();
 authRouter.post(
   "/register",
   uploader("users").single("image"),
-  bodyValidator(createUserSchema),
+  bodyValidator(registerSchema),
   authController.register,
 );
-authRouter.post("/login", authController.login);
+authRouter.post("/login",bodyValidator(loginSchema), authController.login);
 authRouter.post("/refresh-session", authController.refreshSession);
 authRouter.post("/logout", authController.logout);
 authRouter.post(

@@ -24,6 +24,24 @@ const setRefreshCookie = (res: Response, token: string) => {
   });
 };
 
+const setSessionCookie = (res: Response, token: string) => {
+  res.cookie("sessionToken", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+  });
+};
+
+const clearAuthCookies = (res: Response) => {
+  for (const name of ["sessionToken", "refreshToken"]) {
+    res.clearCookie(name, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+    });
+  }
+};
+
 class AuthController {
   async register(req: Request, res: Response, next: NextFunction) {
     try {
@@ -58,18 +76,20 @@ class AuthController {
         image = mapImage(req.file as Express.Multer.File, "users");
       }
 
-      const user = await User.create({
+      const user = new User({
         email,
         password,
         role,
         image: image ? image : undefined,
       });
 
+      // Save only after the tokens exist, so a failure leaves no account behind
       const sessionToken = generateSessionToken(user._id.toString(), user.role);
       const newRefreshToken = generateRefreshToken(user._id.toString());
       user.refreshTokenHash = hashToken(newRefreshToken);
       await user.save();
       setRefreshCookie(res, newRefreshToken);
+      setSessionCookie(res, sessionToken);
 
       return res.status(200).json({
         data: {
@@ -109,6 +129,7 @@ class AuthController {
       user.refreshTokenHash = hashToken(newRefreshToken);
       await user.save();
       setRefreshCookie(res, newRefreshToken);
+      setSessionCookie(res, sessionToken);
 
       res.status(200).json({
         data: {
@@ -139,7 +160,7 @@ class AuthController {
             await User.findByIdAndUpdate(userId, { refreshTokenHash: null });
           }
         } catch (error) {
-          res.clearCookie("refreshToken");
+          clearAuthCookies(res);
           res.status(200).json({
             data: null,
             message: "Logout successful",
@@ -149,7 +170,7 @@ class AuthController {
         }
       }
 
-      res.clearCookie("refreshToken");
+      clearAuthCookies(res);
       res.status(200).json({
         data: null,
         message: "Logout successful",
@@ -163,11 +184,34 @@ class AuthController {
   async me(req: Request, res: Response, next: NextFunction) {
     try {
       // Implement your logic to get the current user's information here
+      const userId = req.user?.id as string | undefined;
+      if (!userId) {
+        throw new CustomError("User not found", 404);
+      }
+
+      const user = await User.findById(userId);
+      if (!user) {
+        throw new CustomError("User not found", 404);
+      }
+
       res.status(200).json({
-        data: null,
+        data: {
+          id: user._id,
+          email: user.email,
+          role: user.role,
+          image: user.image,
+        },
         message: "User information retrieved successfully",
         meta: null,
       });
+      return;
+
+      // The following code is unreachable due to the return statement above
+      // res.status(200).json({
+      //   data: null,
+      //   message: "User information retrieved successfully",
+      //   meta: null,
+      // });
     } catch (error) {
       next(error);
     }
@@ -201,6 +245,7 @@ class AuthController {
       user.refreshTokenHash = hashToken(newRefreshToken);
       await user.save();
       setRefreshCookie(res, newRefreshToken);
+      setSessionCookie(res, sessionToken);
 
       res.status(200).json({
         data: {
@@ -284,7 +329,7 @@ class AuthController {
       user.refreshTokenHash = undefined;
       await user.save();
 
-      res.clearCookie("refreshToken");
+      clearAuthCookies(res);
       return res.status(200).json({
         data: null,
         message: "Password reset successful, please log in again",

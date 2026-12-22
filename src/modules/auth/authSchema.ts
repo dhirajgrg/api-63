@@ -1,6 +1,6 @@
 import z from "zod";
 
-const authSchema = z
+export const registerSchema = z
   .object({
     email: z
       .email("Invalid email address")
@@ -30,6 +30,13 @@ const authSchema = z
     path: ["confirmPassword"],
   });
 
+//loginSchema
+export const loginSchema = z.object({
+  email: z.email("Invalid email address"),
+  password: z.string().nonempty("Password must be provided"),
+});
+
+
 const newPasswordRule = z
   .string()
   .regex(
@@ -54,4 +61,4 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
-export default authSchema;
+
